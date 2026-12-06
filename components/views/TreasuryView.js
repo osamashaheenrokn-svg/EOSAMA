@@ -6,11 +6,26 @@ import { PrintButton } from "../PrintButton";
 import { RowActions } from "../RowActions";
 import { AttachmentCell } from "../AttachmentCell";
 
+// Admins can change a row's date in place; everyone else just sees it.
+function RowDate({ isAdmin, date, onChange }) {
+  if (!isAdmin) return <span>{date}</span>;
+  return (
+    <input
+      key={date}
+      type="date"
+      defaultValue={date || ""}
+      onChange={(e) => { if (e.target.value && e.target.value !== date) onChange(e.target.value); }}
+      className="border border-transparent hover:border-stone-300 focus:border-stone-400 rounded px-1 py-0.5 text-xs bg-transparent"
+      title="تعديل التاريخ"
+    />
+  );
+}
+
 export function TreasuryView({
   isAdmin, treasuryData, t, totalDeposits, totalWithdrawals, netInvested, custodyRemaining, netProfit,
   setTreasuryField, setOverride, clearOverride, setTreasuryTextField, setView,
   newDeposit, setNewDeposit, addDeposit, deleteDeposit,
-  newWithdrawal, setNewWithdrawal, addWithdrawal, deleteWithdrawal,
+  newWithdrawal, setNewWithdrawal, addWithdrawal, deleteWithdrawal, updateTreasuryRowDate,
   attachTreasuryFile,
   overdueCustodyTotal, overdueLaborTotal, overdueSubcontractorsTotal, totalOverdueAmounts,
 }) {
@@ -192,9 +207,10 @@ export function TreasuryView({
         <div>
           <div className="text-sm font-bold mb-2">إيداعات رأس المال</div>
           {isAdmin && (
-            <div className="flex gap-2 mb-3">
+            <div className="flex flex-wrap gap-2 mb-3">
               <input value={newDeposit.amount} onChange={(e) => setNewDeposit((f) => ({ ...f, amount: e.target.value.replace(/[^0-9]/g, "") }))} placeholder="المبلغ" className="w-24 border border-stone-300 rounded-lg px-2 py-2 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
-              <input value={newDeposit.desc} onChange={(e) => setNewDeposit((f) => ({ ...f, desc: e.target.value }))} placeholder="البيان" className="flex-1 border border-stone-300 rounded-lg px-2 py-2 text-sm" />
+              <input value={newDeposit.desc} onChange={(e) => setNewDeposit((f) => ({ ...f, desc: e.target.value }))} placeholder="البيان" className="flex-1 min-w-0 border border-stone-300 rounded-lg px-2 py-2 text-sm" />
+              <input type="date" value={newDeposit.date} onChange={(e) => setNewDeposit((f) => ({ ...f, date: e.target.value }))} title="تاريخ الإيداع" className="border border-stone-300 rounded-lg px-2 py-2 text-xs" />
               <button onClick={addDeposit} className="bg-slate-900 text-white px-3 py-2 rounded-lg"><Plus className="w-4 h-4" /></button>
             </div>
           )}
@@ -204,7 +220,7 @@ export function TreasuryView({
               <tbody>
                 {treasuryData.deposits.map((dep) => (
                   <tr key={dep.id} className="border-t border-stone-100">
-                    <td className="p-2 text-stone-500" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{dep.date}</td>
+                    <td className="p-2 text-stone-500" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}><RowDate isAdmin={isAdmin} date={dep.date} onChange={(v) => updateTreasuryRowDate("treasury_deposits", dep.id, v)} /></td>
                     <td className="p-2 font-bold" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{Number(dep.amount).toLocaleString()}</td>
                     <td className="p-2 text-stone-600">{dep.description}</td>
                     {isAdmin && <td className="p-2"><RowActions canManage={true} onDelete={() => deleteDeposit(dep.id)} /></td>}
@@ -219,9 +235,10 @@ export function TreasuryView({
         <div>
           <div className="text-sm font-bold mb-2">الراجع للشركاء من رأس المال</div>
           {isAdmin && (
-            <div className="flex gap-2 mb-3">
+            <div className="flex flex-wrap gap-2 mb-3">
               <input value={newWithdrawal.amount} onChange={(e) => setNewWithdrawal((f) => ({ ...f, amount: e.target.value.replace(/[^0-9]/g, "") }))} placeholder="المبلغ" className="w-24 border border-stone-300 rounded-lg px-2 py-2 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
-              <input value={newWithdrawal.notes} onChange={(e) => setNewWithdrawal((f) => ({ ...f, notes: e.target.value }))} placeholder="ملاحظات" className="flex-1 border border-stone-300 rounded-lg px-2 py-2 text-sm" />
+              <input value={newWithdrawal.notes} onChange={(e) => setNewWithdrawal((f) => ({ ...f, notes: e.target.value }))} placeholder="ملاحظات" className="flex-1 min-w-0 border border-stone-300 rounded-lg px-2 py-2 text-sm" />
+              <input type="date" value={newWithdrawal.date} onChange={(e) => setNewWithdrawal((f) => ({ ...f, date: e.target.value }))} title="تاريخ الدفعة" className="border border-stone-300 rounded-lg px-2 py-2 text-xs" />
               <button onClick={addWithdrawal} className="bg-slate-900 text-white px-3 py-2 rounded-lg"><Plus className="w-4 h-4" /></button>
             </div>
           )}
@@ -231,7 +248,7 @@ export function TreasuryView({
               <tbody>
                 {treasuryData.withdrawals.map((w) => (
                   <tr key={w.id} className="border-t border-stone-100">
-                    <td className="p-2 text-stone-500" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{w.date}</td>
+                    <td className="p-2 text-stone-500" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}><RowDate isAdmin={isAdmin} date={w.date} onChange={(v) => updateTreasuryRowDate("treasury_withdrawals", w.id, v)} /></td>
                     <td className="p-2 font-bold" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{Number(w.amount).toLocaleString()}</td>
                     <td className="p-2 text-stone-600">{w.notes}</td>
                     {isAdmin && <td className="p-2"><RowActions canManage={true} onDelete={() => deleteWithdrawal(w.id)} /></td>}

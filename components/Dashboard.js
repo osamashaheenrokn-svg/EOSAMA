@@ -72,6 +72,13 @@ function progressColor(pct) {
   return { text: "text-emerald-700", stroke: "#059669", bg: "bg-emerald-50", border: "border-emerald-200" };
 }
 
+// Today's date as YYYY-MM-DD in the user's own time zone (toISOString() is UTC, which is
+// still "yesterday" in Riyadh between midnight and 3am).
+function localToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export function Dashboard({ profile, userEmail }) {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -99,8 +106,8 @@ export function Dashboard({ profile, userEmail }) {
   const [teamDrafts, setTeamDrafts] = useState({});
   const [userActionError, setUserActionError] = useState("");
 
-  const [newDeposit, setNewDeposit] = useState({ amount: "", desc: "" });
-  const [newWithdrawal, setNewWithdrawal] = useState({ amount: "", notes: "" });
+  const [newDeposit, setNewDeposit] = useState({ amount: "", desc: "", date: localToday() });
+  const [newWithdrawal, setNewWithdrawal] = useState({ amount: "", notes: "", date: localToday() });
 
   const [newUpdate, setNewUpdate] = useState("");
   const [newPhotoCaption, setNewPhotoCaption] = useState("");
@@ -1042,14 +1049,26 @@ export function Dashboard({ profile, userEmail }) {
   }
   async function addDeposit() {
     if (!newDeposit.amount || !newDeposit.desc.trim()) return;
-    await supabase.from("treasury_deposits").insert({ amount: Number(newDeposit.amount), description: newDeposit.desc.trim(), date: new Date().toISOString().slice(0, 10) });
-    setNewDeposit({ amount: "", desc: "" });
+    const { error } = await supabase.from("treasury_deposits").insert({ amount: Number(newDeposit.amount), description: newDeposit.desc.trim(), date: newDeposit.date || localToday() });
+    if (error) { alert("تعذّر حفظ الإيداع: " + error.message); return; }
+    logAction(`إيداع رأس مال ${Number(newDeposit.amount).toLocaleString()} بتاريخ ${newDeposit.date || localToday()}`);
+    setNewDeposit({ amount: "", desc: "", date: localToday() });
     reloadTreasuryData();
   }
   async function addWithdrawal() {
     if (!newWithdrawal.amount || !newWithdrawal.notes.trim()) return;
-    await supabase.from("treasury_withdrawals").insert({ amount: Number(newWithdrawal.amount), notes: newWithdrawal.notes.trim(), date: new Date().toISOString().slice(0, 10) });
-    setNewWithdrawal({ amount: "", notes: "" });
+    const { error } = await supabase.from("treasury_withdrawals").insert({ amount: Number(newWithdrawal.amount), notes: newWithdrawal.notes.trim(), date: newWithdrawal.date || localToday() });
+    if (error) { alert("تعذّر حفظ الدفعة: " + error.message); return; }
+    logAction(`تسجيل راجع للشركاء ${Number(newWithdrawal.amount).toLocaleString()} بتاريخ ${newWithdrawal.date || localToday()}`);
+    setNewWithdrawal({ amount: "", notes: "", date: localToday() });
+    reloadTreasuryData();
+  }
+  // table: "treasury_deposits" | "treasury_withdrawals"
+  async function updateTreasuryRowDate(table, id, date) {
+    if (!date) return;
+    const { error } = await supabase.from(table).update({ date }).eq("id", id);
+    if (error) { alert("تعذّر تعديل التاريخ: " + error.message); return; }
+    logAction(`تعديل تاريخ ${table === "treasury_deposits" ? "إيداع رأس مال" : "راجع للشركاء"} إلى ${date}`);
     reloadTreasuryData();
   }
   async function deleteDeposit(id) { await supabase.from("treasury_deposits").delete().eq("id", id); reloadTreasuryData(); }
@@ -1258,6 +1277,7 @@ export function Dashboard({ profile, userEmail }) {
           setTreasuryField={setTreasuryField} setOverride={setOverride} clearOverride={clearOverride}
           newDeposit={newDeposit} setNewDeposit={setNewDeposit} addDeposit={addDeposit} deleteDeposit={deleteDeposit}
           newWithdrawal={newWithdrawal} setNewWithdrawal={setNewWithdrawal} addWithdrawal={addWithdrawal} deleteWithdrawal={deleteWithdrawal}
+          updateTreasuryRowDate={updateTreasuryRowDate}
           attachTreasuryFile={attachTreasuryFile}
           setTreasuryTextField={setTreasuryTextField} setView={setView}
           overdueCustodyTotal={overdueCustodyTotal} overdueLaborTotal={overdueLaborTotal}
