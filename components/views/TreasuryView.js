@@ -5,6 +5,7 @@ import { PrintHeader } from "../PrintHeader";
 import { PrintButton } from "../PrintButton";
 import { RowActions } from "../RowActions";
 import { AttachmentCell } from "../AttachmentCell";
+import { TreasuryCharts } from "../TreasuryCharts";
 
 // Admins can change a row's date in place; everyone else just sees it.
 function RowDate({ isAdmin, date, onChange }) {
@@ -260,6 +261,12 @@ export function TreasuryView({
           </div>
         </div>
       </div>
+
+      <TreasuryCharts
+        deposits={treasuryData.deposits} withdrawals={treasuryData.withdrawals}
+        totalDeposits={totalDeposits} totalWithdrawals={totalWithdrawals} netInvested={netInvested} netProfit={netProfit}
+        hasOverrides={t.override_capital_paid != null || t.override_capital_returned != null}
+      />
 
       {isAdmin && (
         <div className="bg-stone-50 border border-stone-200 rounded-lg p-3 text-xs text-stone-500">
