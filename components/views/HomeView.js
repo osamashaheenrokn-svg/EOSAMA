@@ -1,6 +1,7 @@
 "use client";
 
 import { Building2, Plus, ChevronRight, Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import { Skyline } from "../ConstructionBackdrop";
 
 function progressColor(pct) {
   if (pct < 40) return { text: "text-rose-700", stroke: "#e11d48" };
@@ -15,26 +16,22 @@ export function HomeView({
   archivedProjects = [], showArchived, setShowArchived, archiveProject, unarchiveProject, requestDeleteProject,
 }) {
   return (
+    <>
+    {/* Home-page banner: construction skyline + slogan, joined to the dark top bar. */}
+    <div className="relative isolate overflow-hidden bg-gradient-to-b from-slate-900 to-slate-950 h-48 md:h-64">
+      <div className="absolute inset-0 -z-10 pointer-events-none" aria-hidden="true">
+        <Skyline buildingColor="#363a40" craneColor="#e8871e" craneOpacity={0.75} windowColor="#888e96" />
+      </div>
+      <div className="absolute inset-0 -z-10 bg-gradient-to-l from-slate-950/85 via-slate-950/35 to-transparent" aria-hidden="true" />
+      <div className="max-w-6xl mx-auto h-full px-8 flex flex-col justify-center">
+        <div className="text-4xl md:text-5xl font-extrabold text-white" style={{ fontFamily: "var(--font-cairo), sans-serif" }}>
+          نبني <span className="text-amber-500">المستقبل</span>
+        </div>
+        <div className="text-amber-300 text-sm md:text-base mt-2 font-bold">شركة قمة الحضارة للمقاولات</div>
+      </div>
+    </div>
     <div className="p-8 max-w-6xl mx-auto">
-      <div className="flex flex-col items-center text-center mb-10 mt-4">
-        <svg width="120" height="120" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" className="mb-4">
-          <defs>
-            <linearGradient id="peakGoldHome" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#ec9f4c" />
-              <stop offset="100%" stopColor="#e8871e" />
-            </linearGradient>
-          </defs>
-          <rect x="0" y="0" width="200" height="200" rx="32" fill="#24272d" />
-          <g transform="translate(20,26)">
-            <rect x="0" y="128" width="160" height="8" rx="4" fill="#eef0f2" />
-            <polygon points="8,128 28,86 48,128" fill="#eef0f2" opacity="0.55" />
-            <polygon points="48,128 78,54 108,128" fill="#eef0f2" opacity="0.8" />
-            <polygon points="108,128 138,20 168,128" fill="url(#peakGoldHome)" />
-            <circle cx="138" cy="20" r="6" fill="#24272d" />
-            <line x1="138" y1="20" x2="138" y2="4" stroke="#eef0f2" strokeWidth="3" strokeLinecap="round" />
-          </g>
-        </svg>
-        <h1 className="text-3xl font-extrabold mb-1" style={{ fontFamily: "var(--font-cairo), sans-serif" }}>شركة قمة الحضارة للمقاولات</h1>
+      <div className="flex flex-col items-center text-center mb-10">
         <div className="text-sm text-stone-500" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>س.ت ١٠١٠٨٤٥٤٧٦ — الرياض، حي طويق — kemetalhadara@gmail.com</div>
         <div className="text-stone-600 mt-3">
           {isAdmin ? "مرحبًا بك، لديك صلاحية الدخول والتحكم الكامل في كل المشروعات." :
@@ -199,5 +196,6 @@ export function HomeView({
         </div>
       )}
     </div>
+    </>
   );
 }
