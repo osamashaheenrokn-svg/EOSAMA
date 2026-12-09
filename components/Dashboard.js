@@ -29,6 +29,7 @@ import { LeadsView } from "./views/LeadsView";
 import { QuotationsView } from "./views/QuotationsView";
 import { MapView } from "./views/MapView";
 import { AssetsView } from "./views/AssetsView";
+import { ConstructionBackdrop } from "./ConstructionBackdrop";
 import { PeriodicView } from "./views/PeriodicView";
 import { CompareView } from "./views/CompareView";
 import { StaffDirectoryView } from "./views/StaffDirectoryView";
@@ -1141,7 +1142,8 @@ export function Dashboard({ profile, userEmail }) {
   }
 
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen bg-stone-100 text-stone-900" style={{ fontFamily: "var(--font-tajawal), sans-serif" }}>
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="relative isolate min-h-screen bg-stone-100 text-stone-900" style={{ fontFamily: "var(--font-tajawal), sans-serif" }}>
+      <ConstructionBackdrop />
       <style>{`
         @media print {
           body * { visibility: hidden; }

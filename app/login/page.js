@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Lock } from "lucide-react";
+import { Skyline } from "@/components/ConstructionBackdrop";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -28,8 +29,14 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-stone-100 p-6" dir="rtl">
-      <div className="bg-white border-2 border-stone-200 rounded-2xl p-8 w-full max-w-sm">
+    <div className="relative isolate overflow-hidden min-h-screen flex flex-col items-center justify-center gap-6 p-6 bg-gradient-to-b from-slate-950 to-slate-900" dir="rtl">
+      <div className="absolute inset-x-0 bottom-0 h-[45vh] -z-10 pointer-events-none" aria-hidden="true">
+        <Skyline buildingColor="#363a40" craneColor="#e8871e" craneOpacity={0.6} windowColor="#888e96" />
+      </div>
+      <div className="text-3xl md:text-4xl font-extrabold text-white" style={{ fontFamily: "var(--font-cairo), sans-serif" }}>
+        نبني <span className="text-amber-500">المستقبل</span>
+      </div>
+      <div className="bg-white border-2 border-stone-200 rounded-2xl p-8 w-full max-w-sm shadow-2xl">
         <div className="flex flex-col items-center text-center mb-6">
           <svg width="72" height="72" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" className="mb-3">
             <defs>
