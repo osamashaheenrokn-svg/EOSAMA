@@ -35,6 +35,9 @@ export function HomeView({
           </g>
         </svg>
         <h1 className="text-3xl font-extrabold mb-1" style={{ fontFamily: "var(--font-cairo), sans-serif" }}>شركة قمة الحضارة للمقاولات</h1>
+        <div className="text-xl md:text-2xl font-extrabold text-slate-900 mb-2" style={{ fontFamily: "var(--font-cairo), sans-serif" }}>
+          نبني <span className="text-amber-600">المستقبل</span>
+        </div>
         <div className="text-sm text-stone-500" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>س.ت ١٠١٠٨٤٥٤٧٦ — الرياض، حي طويق — kemetalhadara@gmail.com</div>
         <div className="text-stone-600 mt-3">
           {isAdmin ? "مرحبًا بك، لديك صلاحية الدخول والتحكم الكامل في كل المشروعات." :
