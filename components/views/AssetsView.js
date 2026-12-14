@@ -7,6 +7,7 @@ import { PrintButton } from "../PrintButton";
 import { daysUntil } from "@/lib/db";
 import { createClient } from "@/lib/supabase/client";
 import { getDownloadUrl, getSignedUrls } from "@/lib/attachments";
+import { AssetsSummary } from "../AssetsSummary";
 
 const DOC_SLOTS = [
   { category: "استمارة", label: "الاستمارة", multiple: false },
@@ -167,15 +168,34 @@ export function AssetsView({
   isAdmin, canEdit, companyAssets, newAsset, setNewAsset, addAsset, updateAssetField, updateAssetInfo, deleteAsset, addAssetDocument, deleteAssetDocument,
   companyTools, newTool, setNewTool, addTool, updateToolField, deleteTool,
 }) {
+  // "تنزيل PDF" in the summary prints only the summary table (with the letterhead):
+  // for that one print the summary becomes the print area and everything else is dropped.
+  const [printSummary, setPrintSummary] = useState(false);
+  useEffect(() => {
+    if (!printSummary) return;
+    const done = () => setPrintSummary(false);
+    window.addEventListener("afterprint", done);
+    const t = setTimeout(() => window.print(), 50);
+    return () => { clearTimeout(t); window.removeEventListener("afterprint", done); };
+  }, [printSummary]);
+  const restClass = printSummary ? "no-print" : "";
+
   return (
-    <div className="p-6 max-w-4xl mx-auto print-area">
-      <PrintHeader title="أصول الشركة" />
-      <PrintButton />
-      <div className="flex items-center gap-2 mb-1">
-        <ClipboardCheck className="w-5 h-5 text-amber-600" />
-        <h1 className="text-2xl font-extrabold" style={{ fontFamily: "var(--font-cairo), sans-serif" }}>أصول الشركة (السيارات والمعدات)</h1>
+    <div className={`p-6 max-w-4xl mx-auto ${printSummary ? "" : "print-area"}`}>
+      <div className={restClass}>
+        <PrintHeader title="أصول الشركة" />
+        <PrintButton />
+        <div className="flex items-center gap-2 mb-1">
+          <ClipboardCheck className="w-5 h-5 text-amber-600" />
+          <h1 className="text-2xl font-extrabold" style={{ fontFamily: "var(--font-cairo), sans-serif" }}>أصول الشركة (السيارات والمعدات)</h1>
+        </div>
+        <div className="text-sm text-stone-500 mb-5">سجل ثابت لكل معدة أو سيارة تمتلكها الشركة، مع متابعة تلقائية لتواريخ انتهاء الرخصة والتأمين.</div>
       </div>
-      <div className="text-sm text-stone-500 mb-5">سجل ثابت لكل معدة أو سيارة تمتلكها الشركة، مع متابعة تلقائية لتواريخ انتهاء الرخصة والتأمين.</div>
+
+      <div className={printSummary ? "print-area" : ""}>
+        {printSummary && <PrintHeader title="بيان المعدات والسيارات" />}
+        <AssetsSummary assets={companyAssets} onPrint={() => setPrintSummary(true)} printing={printSummary} />
+      </div>
 
       {canEdit && (
         <div className="flex flex-wrap gap-2 mb-6 no-print bg-white border border-stone-200 rounded-lg p-3">
@@ -194,7 +214,7 @@ export function AssetsView({
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className={`space-y-3 ${restClass}`}>
         {companyAssets.length === 0 && <div className="text-stone-400 text-sm">لا توجد أصول مسجّلة بعد.</div>}
         {companyAssets.map((a) => {
           const licDays = daysUntil(a.license_expiry);
@@ -230,6 +250,7 @@ export function AssetsView({
         })}
       </div>
 
+      <div className={restClass}>
       <div className="text-lg font-extrabold mt-10 mb-1" style={{ fontFamily: "var(--font-cairo), sans-serif" }}>العدة والأدوات</div>
       <div className="text-sm text-stone-500 mb-4">سجل بالنوع والكمية لمخزون العدة والمواد القابلة لإعادة الاستخدام (أخشاب فرم، شدة معدنية، وغيرها).</div>
 
@@ -263,6 +284,7 @@ export function AssetsView({
             ))}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );
