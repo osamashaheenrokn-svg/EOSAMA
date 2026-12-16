@@ -1403,7 +1403,7 @@ export function Dashboard({ profile, userEmail }) {
                   />
                 )}
                 {effectiveTab === "labor" && (isOwner || canViewAllFinance) && (
-                  <LaborTab key={activeId} isOwner={isOwner} canEditDelete={canEditDelete}
+                  <LaborTab key={activeId} active={active} isOwner={isOwner} canEditDelete={canEditDelete}
                     projLaborCost={projLaborCost} projLaborPaid={projLaborPaid}
                     laborCosts={d.laborCosts} laborPayments={d.laborPayments}
                     newLaborCost={newLaborCost} setNewLaborCost={setNewLaborCost} addLaborCost={addLaborCost}
