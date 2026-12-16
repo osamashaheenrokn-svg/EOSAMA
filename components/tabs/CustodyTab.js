@@ -5,6 +5,7 @@ import { Plus, Pencil, Check, X } from "lucide-react";
 import { PrintHeader } from "../PrintHeader";
 import { PrintButton } from "../PrintButton";
 import { AttachmentCell } from "../AttachmentCell";
+import { MergedAttachmentsButton } from "../MergedAttachmentsButton";
 import { RowActions } from "../RowActions";
 
 function CustodyReceivedRow({ c, canEditDelete, updateRow, deleteRow, attachFile }) {
@@ -177,7 +178,23 @@ export function CustodyTab({
         </table>
       </div>
 
-      <div className="text-sm font-bold mb-2">المصروف</div>
+      <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+        <div className="text-sm font-bold">المصروف</div>
+        <MergedAttachmentsButton
+          title={`مرفقات العهدة المصروفة — ${active.name}`}
+          subtitle={`بترتيب الإضافة — تاريخ الإصدار ${new Date().toLocaleDateString("en-CA")}`}
+          fileName={`custody-spent-attachments-${new Date().toLocaleDateString("en-CA")}.pdf`}
+          columns={[
+            { label: "م", width: 0.07 }, { label: "رقم الملف", width: 0.14 }, { label: "الأسبوع", width: 0.11 },
+            { label: "من", width: 0.17 }, { label: "إلى", width: 0.17 }, { label: "المصروف", width: 0.18 }, { label: "يبدأ من صفحة", width: 0.16 },
+          ]}
+          items={[...custodySpent].sort((a, b) => (a.created_at || "").localeCompare(b.created_at || "")).map((c) => ({
+            label: `ملف ${c.file_number}${c.week ? ` — الأسبوع ${c.week}` : ""}`,
+            cells: [`ملف ${c.file_number}`, c.week ?? "—", c.from_date || "—", c.to_date || "—", Number(c.amount).toLocaleString("en-US")],
+            path: c.attachment_path,
+          }))}
+        />
+      </div>
       {canAccessLimited && (
         <div className="flex flex-wrap gap-2 mb-3">
           <input value={newCustodySpent.fileNumber} onChange={(e) => setNewCustodySpent((f) => ({ ...f, fileNumber: e.target.value.replace(/[^0-9]/g, "") }))} placeholder="رقم الملف" className="border border-stone-300 rounded-lg px-3 py-2 text-sm w-24" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />

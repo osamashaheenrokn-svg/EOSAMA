@@ -5,6 +5,7 @@ import { Plus, Pencil, Check, X } from "lucide-react";
 import { PrintHeader } from "../PrintHeader";
 import { PrintButton } from "../PrintButton";
 import { AttachmentCell } from "../AttachmentCell";
+import { MergedAttachmentsButton } from "../MergedAttachmentsButton";
 import { RowActions } from "../RowActions";
 
 function LaborCostRow({ l, canEditDelete, updateRow, deleteRow, attachFile }) {
@@ -111,7 +112,7 @@ function LaborPaymentRow({ l, canEditDelete, updateRow, deleteRow, attachFile })
 }
 
 export function LaborTab({
-  isOwner, canEditDelete, projLaborCost, projLaborPaid, laborCosts, laborPayments,
+  active, isOwner, canEditDelete, projLaborCost, projLaborPaid, laborCosts, laborPayments,
   newLaborCost, setNewLaborCost, addLaborCost, newLaborPayment, setNewLaborPayment, addLaborPayment,
   deleteRow, attachFile, updateRow,
 }) {
@@ -135,7 +136,23 @@ export function LaborTab({
         </div>
       </div>
 
-      <div className="text-sm font-bold mb-2">التكاليف</div>
+      <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+        <div className="text-sm font-bold">التكاليف</div>
+        <MergedAttachmentsButton
+          title={`مرفقات تكاليف العمالة${active?.name ? ` — ${active.name}` : ""}`}
+          subtitle={`بترتيب الإضافة — تاريخ الإصدار ${new Date().toLocaleDateString("en-CA")}`}
+          fileName={`labor-costs-attachments-${new Date().toLocaleDateString("en-CA")}.pdf`}
+          columns={[
+            { label: "م", width: 0.06 }, { label: "الأسبوع", width: 0.1 }, { label: "من", width: 0.15 }, { label: "إلى", width: 0.15 },
+            { label: "العدد", width: 0.08 }, { label: "التكلفة", width: 0.13 }, { label: "ملاحظات", width: 0.19 }, { label: "يبدأ من صفحة", width: 0.14 },
+          ]}
+          items={[...laborCosts].sort((a, b) => (a.created_at || "").localeCompare(b.created_at || "")).map((l) => ({
+            label: `الأسبوع ${l.week}${l.from_date ? ` (${l.from_date} إلى ${l.to_date || "—"})` : ""}`,
+            cells: [l.week ?? "—", l.from_date || "—", l.to_date || "—", l.count ?? "—", Number(l.cost).toLocaleString("en-US"), l.notes || "—"],
+            path: l.attachment_path,
+          }))}
+        />
+      </div>
       {isOwner && (
         <div className="flex flex-wrap gap-2 mb-3">
           <input value={newLaborCost.week} onChange={(e) => setNewLaborCost((f) => ({ ...f, week: e.target.value.replace(/[^0-9]/g, "") }))} placeholder="رقم الأسبوع" className="border border-stone-300 rounded-lg px-3 py-2 text-sm w-28" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
