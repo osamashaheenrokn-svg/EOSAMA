@@ -84,7 +84,7 @@ export function FinancialTab({ active, detail, projGrandTotal, projRevenue, proj
               <tr key={l.id} className="border-t border-stone-100"><td className="p-1.5 font-bold" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>دفعة {l.payment_number}</td><td className="p-1.5 text-stone-500" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{l.date}</td><td className="p-1.5 font-bold text-emerald-700" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{Number(l.amount).toLocaleString()}</td></tr>
             ))}
             <tr className="border-t border-stone-200 bg-stone-50 font-bold"><td className="p-1.5" colSpan={2}>الإجمالي</td><td className="p-1.5 text-emerald-700" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{projLaborPaid.toLocaleString()}</td></tr>
-            <tr className="border-t border-stone-200"><td className="p-1.5 font-bold" colSpan={2}>المتبقي (مطلوب سداده)</td><td className={`p-1.5 font-bold ${projLaborCost - projLaborPaid > 0 ? "text-rose-700" : "text-stone-500"}`} style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{Math.max(0, projLaborCost - projLaborPaid).toLocaleString()}</td></tr>
+            <tr className="border-t border-stone-200"><td className="p-1.5 font-bold" colSpan={2}>{projLaborCost - projLaborPaid < 0 ? "مدفوع زيادة (يُخصم من التكاليف الجاية)" : "المتبقي (مطلوب سداده)"}</td><td className={`p-1.5 font-bold ${projLaborCost - projLaborPaid > 0 ? "text-rose-700" : projLaborCost - projLaborPaid < 0 ? "text-amber-700" : "text-stone-500"}`} style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}><span dir="ltr">{(projLaborCost - projLaborPaid).toLocaleString()}</span></td></tr>
           </tbody>
         </table>
       </div>

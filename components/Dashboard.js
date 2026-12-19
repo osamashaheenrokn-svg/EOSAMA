@@ -1109,7 +1109,7 @@ export function Dashboard({ profile, userEmail }) {
     const laborRows = [["الأسبوع", "من", "إلى", "عدد العمالة", "التكلفة"], ...d.laborCosts.map((l) => [l.week, l.from_date, l.to_date, l.count, l.cost]), [], ["الإجمالي", "", "", "", projLaborCost]];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(laborRows), "تكاليف العمالة");
 
-    const laborPaymentsRows = [["رقم الدفعة", "التاريخ", "المبلغ"], ...d.laborPayments.map((l) => [l.payment_number, l.date, l.amount]), [], ["الإجمالي", "", projLaborPaid], ["المتبقي", "", Math.max(0, projLaborCost - projLaborPaid)]];
+    const laborPaymentsRows = [["رقم الدفعة", "التاريخ", "المبلغ"], ...d.laborPayments.map((l) => [l.payment_number, l.date, l.amount]), [], ["الإجمالي", "", projLaborPaid], [projLaborCost - projLaborPaid < 0 ? "مدفوع زيادة" : "المتبقي", "", projLaborCost - projLaborPaid]];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(laborPaymentsRows), "دفعات العمالة");
 
     const staffRows = [["الاسم", "الوظيفة", "الراتب الشهري", "بداية الدوام", "حالة الشهر الحالي"], ...d.staff.map((s) => [s.name, s.role, s.monthly_salary, s.start_date, staffStatus(s).label]), [], ["إجمالي الرواتب الشهرية", "", "", "", projStaffMonthly], ["إجمالي المصروف فعليًا", "", "", "", projStaffPaid], ["رواتب متأخرة", "", "", "", projStaffOverdue]];

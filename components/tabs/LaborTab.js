@@ -131,8 +131,11 @@ export function LaborTab({
           <div className="text-lg font-bold text-emerald-700" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{projLaborPaid.toLocaleString()} ر.س</div>
         </div>
         <div className="bg-white border border-stone-200 rounded-lg p-3">
-          <div className="text-xs text-stone-500 mb-1">المتبقي (مطلوب سداده)</div>
-          <div className={`text-lg font-bold ${projLaborCost - projLaborPaid > 0 ? "text-rose-700" : "text-stone-500"}`} style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{Math.max(0, projLaborCost - projLaborPaid).toLocaleString()} ر.س</div>
+          {/* Negative = paid more than the costs so far; it is used up by the next costs. */}
+          <div className="text-xs text-stone-500 mb-1">
+            {projLaborCost - projLaborPaid < 0 ? "مدفوع زيادة (يُخصم من التكاليف الجاية)" : "المتبقي (مطلوب سداده)"}
+          </div>
+          <div className={`text-lg font-bold ${projLaborCost - projLaborPaid > 0 ? "text-rose-700" : projLaborCost - projLaborPaid < 0 ? "text-amber-700" : "text-stone-500"}`} style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}><span dir="ltr">{(projLaborCost - projLaborPaid).toLocaleString()}</span> ر.س</div>
         </div>
       </div>
 
