@@ -5,6 +5,7 @@ import { Plus, ChevronDown, ChevronUp, Pencil, UserX, RotateCcw } from "lucide-r
 import { PrintHeader } from "../PrintHeader";
 import { PrintButton } from "../PrintButton";
 import { staffStatus, monthsSinceStart, paymentForMonth, formatMonthKey, proratedSalaryForMonth, workedDaysInMonth } from "@/lib/db";
+import { AutoInput } from "../AutoField";
 
 function PaymentEntryForm({ defaultAmount, defaultOvertime, note, onConfirm, onCancel }) {
   const [amount, setAmount] = useState(String(defaultAmount));
@@ -109,14 +110,19 @@ function StaffMemberCard({ s, isOwner, markStaffPaid, unmarkStaffPaid, updateSta
                       <td className="p-2 text-stone-500 align-top" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{payment?.paid_date || "—"}</td>
                       {isOwner && (
                         <td className="p-2 align-top">
-                          {editingMonth === m ? (
-                            <PaymentEntryForm
-                              defaultAmount={payment ? payment.amount : proratedSalaryForMonth(s, m)}
-                              defaultOvertime={payment?.overtime}
-                              note={note}
-                              onConfirm={(amount, overtime) => { updateStaffPayment(s.id, m, amount, overtime); setEditingMonth(null); }}
-                              onCancel={() => setEditingMonth(null)}
-                            />
+                          {editingMonth === m && payment ? (
+                            <div className="flex flex-wrap items-start gap-2">
+                              <label className="text-xs text-stone-500">
+                                الراتب المستحق
+                                <AutoInput value={payment.amount ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} onSave={(v) => updateStaffPayment(s.id, m, { amount: Number(v || 0) })} className="block w-24 border border-stone-300 rounded px-2 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+                                {note && <span className="block text-[10px] text-amber-700 mt-0.5 max-w-[160px]">{note}</span>}
+                              </label>
+                              <label className="text-xs text-stone-500">
+                                إضافي (اختياري)
+                                <AutoInput value={payment.overtime ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} onSave={(v) => updateStaffPayment(s.id, m, { overtime: Number(v || 0) })} placeholder="0" className="block w-24 border border-stone-300 rounded px-2 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+                              </label>
+                              <button onClick={() => setEditingMonth(null)} title="إغلاق التعديل (التغييرات بتتحفظ تلقائيًا)" className="text-xs border border-stone-300 bg-white rounded px-3 py-1.5 font-bold self-end">تم</button>
+                            </div>
                           ) : payment ? (
                             <div className="flex items-center gap-1">
                               <button onClick={() => setEditingMonth(m)} title="تعديل" className="text-slate-500 border border-stone-300 rounded px-1.5 py-1"><Pencil className="w-3 h-3" /></button>

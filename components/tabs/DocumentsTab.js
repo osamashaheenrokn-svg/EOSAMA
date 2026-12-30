@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Download, Eye, FolderOpen, Plus, Ruler, Trash2, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getDownloadUrl, getSignedUrl, isPreviewable } from "@/lib/attachments";
+import { AutoInput } from "../AutoField";
 
 // View (PDF / images only — a browser can't open DWG) and download buttons for one stored file.
 function FileActions({ path, name }) {
@@ -184,7 +185,7 @@ function DrawingsSection({ isOwner, drawings, drawingsMissing, addDrawing, updat
               <tr key={dr.id} className="border-t border-stone-100 align-top">
                 <td className="p-2" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>
                   {isOwner ? (
-                    <input key={`n-${dr.id}-${dr.drawing_number}`} defaultValue={dr.drawing_number} onBlur={(e) => updateDrawingField(dr.id, "drawing_number", e.target.value)} placeholder="—" className={`${cellInput} font-bold`} />
+                    <AutoInput value={dr.drawing_number} onSave={(v) => updateDrawingField(dr.id, "drawing_number", v)} placeholder="—" className={`${cellInput} font-bold`} />
                   ) : (
                     <b>{dr.drawing_number || "—"}</b>
                   )}
@@ -192,11 +193,8 @@ function DrawingsSection({ isOwner, drawings, drawingsMissing, addDrawing, updat
                 <td className="p-2">
                   {isOwner ? (
                     <>
-                      <input key={`t-${dr.id}-${dr.title}`} defaultValue={dr.title} onBlur={(e) => {
-                          if (!e.target.value.trim()) { e.target.value = dr.title; return; }
-                          updateDrawingField(dr.id, "title", e.target.value);
-                        }} className={`${cellInput} font-bold`} />
-                      <input key={`d-${dr.id}-${dr.description}`} defaultValue={dr.description} onBlur={(e) => updateDrawingField(dr.id, "description", e.target.value)} placeholder="إضافة وصف..." className={`${cellInput} text-xs text-stone-500`} />
+                      <AutoInput value={dr.title} validate={(v) => (v.trim() ? true : "اسم المخطط مطلوب")} onSave={(v) => updateDrawingField(dr.id, "title", v)} className={`${cellInput} font-bold`} />
+                      <AutoInput value={dr.description} onSave={(v) => updateDrawingField(dr.id, "description", v)} placeholder="إضافة وصف..." className={`${cellInput} text-xs text-stone-500`} />
                     </>
                   ) : (
                     <>

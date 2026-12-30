@@ -8,6 +8,7 @@ import { PrintHeader } from "../PrintHeader";
 import { PrintButton } from "../PrintButton";
 import { AttachmentCell } from "../AttachmentCell";
 import { staffStatus, staffPerformancePercent, staffPerformanceLabel, monthsSinceStart, paymentForMonth, formatMonthKey, sum } from "@/lib/db";
+import { AutoInput } from "../AutoField";
 
 function StaffPhoto({ path, size = "w-14 h-14", onUpload, inputId }) {
   const [url, setUrl] = useState(null);
@@ -162,17 +163,16 @@ function StaffProfileReport({ s, onBack }) {
 }
 
 function GraduationYearField({ s, updateStaffField, isAdmin }) {
-  const [year, setYear] = useState(s.graduation_year || "");
   if (!isAdmin) {
     return <div className="text-xs text-stone-500">سنة التخرج: <b style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{s.graduation_year || "—"}</b></div>;
   }
   return (
     <label className="text-xs text-stone-500 flex items-center gap-1">
       سنة التخرج
-      <input
-        value={year}
-        onChange={(e) => setYear(e.target.value.replace(/[^0-9]/g, ""))}
-        onBlur={() => { if (year !== (s.graduation_year || "")) updateStaffField(s.id, "graduation_year", year || null); }}
+      <AutoInput
+        value={s.graduation_year || ""}
+        clean={(v) => v.replace(/[^0-9]/g, "")}
+        onSave={(v) => updateStaffField(s.id, "graduation_year", v || null)}
         placeholder="مثال: 2018"
         className="w-20 border border-stone-300 rounded px-2 py-1 text-xs"
         style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}

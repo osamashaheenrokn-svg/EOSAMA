@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Camera, Image as ImageIcon, Pencil, Trash2, Check, X } from "lucide-react";
+import { Camera, Image as ImageIcon, Pencil, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getSignedUrls } from "@/lib/attachments";
 import { PrintHeader } from "../PrintHeader";
 import { PrintButton } from "../PrintButton";
+import { AutoInput } from "../AutoField";
 
 function Photo({ url, caption }) {
   if (!url) return <div className="h-40 bg-stone-200 flex items-center justify-center"><ImageIcon className="w-8 h-8 text-stone-400" /></div>;
@@ -15,13 +16,7 @@ function Photo({ url, caption }) {
 
 function PhotoCard({ photo, url, isOwner, updatePhotoCaption, deletePhoto }) {
   const [editing, setEditing] = useState(false);
-  const [caption, setCaption] = useState(photo.caption || "");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-
-  function save() {
-    updatePhotoCaption(photo.id, caption.trim());
-    setEditing(false);
-  }
 
   return (
     <div className="bg-white border border-stone-200 rounded-lg overflow-hidden">
@@ -29,19 +24,14 @@ function PhotoCard({ photo, url, isOwner, updatePhotoCaption, deletePhoto }) {
       <div className="p-2">
         {editing ? (
           <div className="flex items-center gap-1">
-            <input
+            <AutoInput
               autoFocus
-              value={caption}
-              onChange={(e) => setCaption(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && save()}
+              value={photo.caption || ""}
+              onSave={(v) => updatePhotoCaption(photo.id, v.trim())}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               className="flex-1 border border-stone-300 rounded px-2 py-1 text-xs"
             />
-            <button onClick={save} title="حفظ" className="text-emerald-700 border border-emerald-200 rounded px-1.5 py-1">
-              <Check className="w-3.5 h-3.5" />
-            </button>
-            <button onClick={() => { setEditing(false); setCaption(photo.caption || ""); }} title="إلغاء" className="text-stone-500 border border-stone-300 rounded px-1.5 py-1">
-              <X className="w-3.5 h-3.5" />
-            </button>
+<button onClick={() => setEditing(false)} title="إغلاق التعديل (التغييرات بتتحفظ تلقائيًا)" className="text-slate-700 border border-stone-300 bg-white rounded px-2 py-0.5 text-xs font-bold">تم</button>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-2">

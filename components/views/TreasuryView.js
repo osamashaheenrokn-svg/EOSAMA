@@ -6,16 +6,18 @@ import { PrintButton } from "../PrintButton";
 import { RowActions } from "../RowActions";
 import { AttachmentCell } from "../AttachmentCell";
 import { TreasuryCharts } from "../TreasuryCharts";
+import { AutoInput } from "../AutoField";
 
 // Admins can change a row's date in place; everyone else just sees it.
 function RowDate({ isAdmin, date, onChange }) {
   if (!isAdmin) return <span>{date}</span>;
   return (
-    <input
-      key={date}
+    <AutoInput
+      debounce={0}
       type="date"
-      defaultValue={date || ""}
-      onChange={(e) => { if (e.target.value && e.target.value !== date) onChange(e.target.value); }}
+      value={date || ""}
+      validate={(v) => (v ? true : "التاريخ مطلوب")}
+      onSave={onChange}
       className="border border-transparent hover:border-stone-300 focus:border-stone-400 rounded px-1 py-0.5 text-xs bg-transparent"
       title="تعديل التاريخ"
     />
@@ -113,9 +115,9 @@ export function TreasuryView({
           <label className="text-xs text-stone-500">
             مبلغ الضريبة المتأخر <span className="text-stone-400">(يدوي)</span>
             {isAdmin ? (
-              <input
-                defaultValue={t.overdue_tax}
-                onBlur={(e) => setTreasuryField("overdue_tax", e.target.value.replace(/[^0-9.-]/g, ""))}
+              <AutoInput
+                value={t.overdue_tax}
+                onSave={(v) => setTreasuryField("overdue_tax", v.replace(/[^0-9.-]/g, ""))}
                 className="mt-1 w-full border border-stone-300 rounded-lg px-3 py-2 text-sm text-rose-700 font-bold"
                 style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}
               />
@@ -127,15 +129,15 @@ export function TreasuryView({
             متعلقات أخرى متأخرة <span className="text-stone-400">(بيان ومبلغ يدوي)</span>
             {isAdmin ? (
               <div className="flex flex-col gap-1.5 mt-1">
-                <input
-                  defaultValue={t.other_pending_description}
-                  onBlur={(e) => setTreasuryTextField("other_pending_description", e.target.value)}
+                <AutoInput
+                  value={t.other_pending_description}
+                  onSave={(v) => setTreasuryTextField("other_pending_description", v)}
                   placeholder="وصف المبلغ (اختياري)"
                   className="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm"
                 />
-                <input
-                  defaultValue={t.other_pending_amount}
-                  onBlur={(e) => setTreasuryField("other_pending_amount", e.target.value.replace(/[^0-9.-]/g, ""))}
+                <AutoInput
+                  value={t.other_pending_amount}
+                  onSave={(v) => setTreasuryField("other_pending_amount", v.replace(/[^0-9.-]/g, ""))}
                   placeholder="المبلغ"
                   className="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm text-rose-700 font-bold"
                   style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}
@@ -158,7 +160,7 @@ export function TreasuryView({
             المدفوع من رأس المال <span className="text-stone-400">({t.override_capital_paid != null ? "معدَّل يدويًا" : "محسوب تلقائيًا"})</span>
             {isAdmin ? (
               <div className="flex items-center gap-1 mt-1">
-                <input defaultValue={totalDeposits} onBlur={(e) => setOverride("override_capital_paid", e.target.value.replace(/[^0-9.-]/g, ""))} className="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm text-slate-900" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+                <AutoInput value={totalDeposits} onSave={(v) => setOverride("override_capital_paid", v.replace(/[^0-9.-]/g, ""))} className="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm text-slate-900" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
                 {t.override_capital_paid != null && <button onClick={() => clearOverride("override_capital_paid")} className="text-xs text-amber-700 border border-amber-300 rounded px-2 py-2 whitespace-nowrap">تلقائي</button>}
               </div>
             ) : (
@@ -169,7 +171,7 @@ export function TreasuryView({
             الراجع من رأس المال للشركاء <span className="text-stone-400">({t.override_capital_returned != null ? "معدَّل يدويًا" : "محسوب تلقائيًا"})</span>
             {isAdmin ? (
               <div className="flex items-center gap-1 mt-1">
-                <input defaultValue={totalWithdrawals} onBlur={(e) => setOverride("override_capital_returned", e.target.value.replace(/[^0-9.-]/g, ""))} className="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm text-slate-900" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+                <AutoInput value={totalWithdrawals} onSave={(v) => setOverride("override_capital_returned", v.replace(/[^0-9.-]/g, ""))} className="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm text-slate-900" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
                 {t.override_capital_returned != null && <button onClick={() => clearOverride("override_capital_returned")} className="text-xs text-amber-700 border border-amber-300 rounded px-2 py-2 whitespace-nowrap">تلقائي</button>}
               </div>
             ) : (
@@ -180,7 +182,7 @@ export function TreasuryView({
             صافي الربح والخسارة <span className="text-stone-400">({t.override_net_profit != null ? "معدَّل يدويًا" : "محسوب تلقائيًا"})</span>
             {isAdmin ? (
               <div className="flex items-center gap-1 mt-1">
-                <input defaultValue={netProfit} onBlur={(e) => setOverride("override_net_profit", e.target.value.replace(/[^0-9.-]/g, ""))} className={`w-full border border-stone-300 rounded-lg px-3 py-2 text-sm font-bold ${netProfit < 0 ? "text-rose-700" : "text-emerald-700"}`} style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+                <AutoInput value={netProfit} onSave={(v) => setOverride("override_net_profit", v.replace(/[^0-9.-]/g, ""))} className={`w-full border border-stone-300 rounded-lg px-3 py-2 text-sm font-bold ${netProfit < 0 ? "text-rose-700" : "text-emerald-700"}`} style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
                 {t.override_net_profit != null && <button onClick={() => clearOverride("override_net_profit")} className="text-xs text-amber-700 border border-amber-300 rounded px-2 py-2 whitespace-nowrap">تلقائي</button>}
               </div>
             ) : (
@@ -195,7 +197,7 @@ export function TreasuryView({
             <label key={key} className="text-xs text-stone-500">
               {label}
               {isAdmin ? (
-                <input defaultValue={t[key]} onBlur={(e) => setTreasuryField(key, e.target.value.replace(/[^0-9.-]/g, ""))} className="mt-1 w-full border border-stone-300 rounded-lg px-3 py-2 text-sm text-slate-900" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+                <AutoInput value={t[key]} onSave={(v) => setTreasuryField(key, v.replace(/[^0-9.-]/g, ""))} className="mt-1 w-full border border-stone-300 rounded-lg px-3 py-2 text-sm text-slate-900" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
               ) : (
                 <div className="mt-1 font-bold text-slate-900" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{Number(t[key]).toLocaleString()}</div>
               )}

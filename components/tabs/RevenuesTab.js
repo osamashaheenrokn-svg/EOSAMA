@@ -1,40 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Pencil, Check, X } from "lucide-react";
+import { Plus, Pencil } from "lucide-react";
 import { PrintHeader } from "../PrintHeader";
 import { PrintButton } from "../PrintButton";
 import { AttachmentCell } from "../AttachmentCell";
 import { RowActions } from "../RowActions";
+import { AutoInput } from "../AutoField";
 
 function RevenueRow({ r, canEditDelete, updateRevenue, deleteRevenue, attachFile }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ number: r.number, amount: r.amount, notes: r.notes || "" });
-
-  function save() {
-    if (!draft.number || !draft.amount) return;
-    updateRevenue(r.id, { number: Number(draft.number), amount: Number(draft.amount), notes: draft.notes.trim() });
-    setEditing(false);
-  }
 
   if (editing) {
     return (
       <tr className="border-t border-stone-100 bg-amber-50">
         <td className="p-2">
-          <input value={draft.number} onChange={(e) => setDraft((f) => ({ ...f, number: e.target.value.replace(/[^0-9]/g, "") }))} className="w-20 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+          <AutoInput value={r.number ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => updateRevenue(r.id, { number: Number(v) })} className="w-20 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
         </td>
         <td className="p-2">
-          <input value={draft.amount} onChange={(e) => setDraft((f) => ({ ...f, amount: e.target.value.replace(/[^0-9]/g, "") }))} className="w-28 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+          <AutoInput value={r.amount ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => updateRevenue(r.id, { amount: Number(v) })} className="w-28 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
         </td>
         <td className="p-2 text-stone-500" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{r.date}</td>
         <td className="p-2">
-          <input value={draft.notes} onChange={(e) => setDraft((f) => ({ ...f, notes: e.target.value }))} className="w-full border border-stone-300 rounded px-2 py-1 text-sm" />
+          <AutoInput value={r.notes ?? ""} onSave={(v) => updateRevenue(r.id, { notes: v.trim() })} className="w-full border border-stone-300 rounded px-2 py-1 text-sm" />
         </td>
         <td className="p-2"></td>
         <td className="p-2">
           <div className="flex items-center gap-1">
-            <button onClick={save} title="حفظ" className="text-emerald-700 border border-emerald-200 rounded px-1.5 py-1"><Check className="w-3.5 h-3.5" /></button>
-            <button onClick={() => setEditing(false)} title="إلغاء" className="text-stone-500 border border-stone-300 rounded px-1.5 py-1"><X className="w-3.5 h-3.5" /></button>
+            <button onClick={() => setEditing(false)} title="إغلاق التعديل (التغييرات بتتحفظ تلقائيًا)" className="text-slate-700 border border-stone-300 bg-white rounded px-2 py-0.5 text-xs font-bold">تم</button>
           </div>
         </td>
       </tr>

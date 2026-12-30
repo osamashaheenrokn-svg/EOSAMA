@@ -1,40 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Pencil, Check, X } from "lucide-react";
+import { Plus, Pencil } from "lucide-react";
 import { PrintHeader } from "../PrintHeader";
 import { PrintButton } from "../PrintButton";
 import { AttachmentCell } from "../AttachmentCell";
 import { MergedAttachmentsButton } from "../MergedAttachmentsButton";
 import { RowActions } from "../RowActions";
+import { AutoInput } from "../AutoField";
 
 function CustodyReceivedRow({ c, canEditDelete, updateRow, deleteRow, attachFile }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ number: c.number, date: c.date || "", amount: c.amount });
-
-  function save() {
-    if (!draft.number || !draft.amount) return;
-    updateRow("custody_received", c.id, { number: Number(draft.number), date: draft.date || null, amount: Number(draft.amount) });
-    setEditing(false);
-  }
 
   if (editing) {
     return (
       <tr className="border-t border-stone-100 bg-amber-50">
         <td className="p-2">
-          <input value={draft.number} onChange={(e) => setDraft((f) => ({ ...f, number: e.target.value.replace(/[^0-9]/g, "") }))} className="w-20 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+          <AutoInput value={c.number ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => updateRow("custody_received", c.id, { number: Number(v) })} className="w-20 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
         </td>
         <td className="p-2">
-          <input type="date" value={draft.date} onChange={(e) => setDraft((f) => ({ ...f, date: e.target.value }))} className="border border-stone-300 rounded px-2 py-1 text-sm" />
+          <AutoInput debounce={0} type="date" value={c.date ?? ""} onSave={(v) => updateRow("custody_received", c.id, { date: (v || null) })} className="border border-stone-300 rounded px-2 py-1 text-sm" />
         </td>
         <td className="p-2">
-          <input value={draft.amount} onChange={(e) => setDraft((f) => ({ ...f, amount: e.target.value.replace(/[^0-9]/g, "") }))} className="w-28 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+          <AutoInput value={c.amount ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => updateRow("custody_received", c.id, { amount: Number(v) })} className="w-28 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
         </td>
         <td className="p-2"></td>
         <td className="p-2">
           <div className="flex items-center gap-1">
-            <button onClick={save} title="حفظ" className="text-emerald-700 border border-emerald-200 rounded px-1.5 py-1"><Check className="w-3.5 h-3.5" /></button>
-            <button onClick={() => setEditing(false)} title="إلغاء" className="text-stone-500 border border-stone-300 rounded px-1.5 py-1"><X className="w-3.5 h-3.5" /></button>
+            <button onClick={() => setEditing(false)} title="إغلاق التعديل (التغييرات بتتحفظ تلقائيًا)" className="text-slate-700 border border-stone-300 bg-white rounded px-2 py-0.5 text-xs font-bold">تم</button>
           </div>
         </td>
       </tr>
@@ -63,40 +56,29 @@ function CustodyReceivedRow({ c, canEditDelete, updateRow, deleteRow, attachFile
 
 function CustodySpentRow({ c, canEditDelete, updateRow, deleteRow, attachFile }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ fileNumber: c.file_number, week: c.week || "", from: c.from_date || "", to: c.to_date || "", amount: c.amount });
-
-  function save() {
-    if (!draft.fileNumber || !draft.amount) return;
-    updateRow("custody_spent", c.id, {
-      file_number: Number(draft.fileNumber), week: draft.week ? Number(draft.week) : null,
-      from_date: draft.from || null, to_date: draft.to || null, amount: Number(draft.amount),
-    });
-    setEditing(false);
-  }
 
   if (editing) {
     return (
       <tr className="border-t border-stone-100 bg-amber-50">
         <td className="p-2">
-          <input value={draft.fileNumber} onChange={(e) => setDraft((f) => ({ ...f, fileNumber: e.target.value.replace(/[^0-9]/g, "") }))} className="w-20 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+          <AutoInput value={c.file_number ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => updateRow("custody_spent", c.id, { file_number: Number(v) })} className="w-20 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
         </td>
         <td className="p-2">
-          <input value={draft.week} onChange={(e) => setDraft((f) => ({ ...f, week: e.target.value.replace(/[^0-9]/g, "") }))} className="w-16 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+          <AutoInput value={c.week ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} onSave={(v) => updateRow("custody_spent", c.id, { week: (v ? Number(v) : null) })} className="w-16 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
         </td>
         <td className="p-2">
-          <input type="date" value={draft.from} onChange={(e) => setDraft((f) => ({ ...f, from: e.target.value }))} className="border border-stone-300 rounded px-2 py-1 text-sm" />
+          <AutoInput debounce={0} type="date" value={c.from_date ?? ""} onSave={(v) => updateRow("custody_spent", c.id, { from_date: (v || null) })} className="border border-stone-300 rounded px-2 py-1 text-sm" />
         </td>
         <td className="p-2">
-          <input type="date" value={draft.to} onChange={(e) => setDraft((f) => ({ ...f, to: e.target.value }))} className="border border-stone-300 rounded px-2 py-1 text-sm" />
+          <AutoInput debounce={0} type="date" value={c.to_date ?? ""} onSave={(v) => updateRow("custody_spent", c.id, { to_date: (v || null) })} className="border border-stone-300 rounded px-2 py-1 text-sm" />
         </td>
         <td className="p-2">
-          <input value={draft.amount} onChange={(e) => setDraft((f) => ({ ...f, amount: e.target.value.replace(/[^0-9]/g, "") }))} className="w-28 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+          <AutoInput value={c.amount ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => updateRow("custody_spent", c.id, { amount: Number(v) })} className="w-28 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
         </td>
         <td className="p-2"></td>
         <td className="p-2">
           <div className="flex items-center gap-1">
-            <button onClick={save} title="حفظ" className="text-emerald-700 border border-emerald-200 rounded px-1.5 py-1"><Check className="w-3.5 h-3.5" /></button>
-            <button onClick={() => setEditing(false)} title="إلغاء" className="text-stone-500 border border-stone-300 rounded px-1.5 py-1"><X className="w-3.5 h-3.5" /></button>
+            <button onClick={() => setEditing(false)} title="إغلاق التعديل (التغييرات بتتحفظ تلقائيًا)" className="text-slate-700 border border-stone-300 bg-white rounded px-2 py-0.5 text-xs font-bold">تم</button>
           </div>
         </td>
       </tr>

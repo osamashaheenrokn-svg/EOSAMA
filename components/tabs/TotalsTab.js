@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { PieChart, Printer } from "lucide-react";
 import { PrintHeader } from "../PrintHeader";
 import { PrintButton } from "../PrintButton";
+import { AutoInput } from "../AutoField";
 
 const MONO = { fontFamily: "var(--font-jetbrains-mono), monospace" };
 const BAR = "#257de0"; // one series, one colour (validated palette slot 1)
@@ -161,9 +162,9 @@ export function TotalsTab({
         <div className="text-xs text-stone-600 mb-1">الأعمال المنتهية ومتوقع رفعها بمستخلص جاري</div>
         {isOwner ? (
           <div className="flex items-center gap-2">
-            <input
-              defaultValue={active.pending_billing}
-              onBlur={(e) => setProjectField("pending_billing", Number(e.target.value.replace(/[^0-9]/g, "") || 0))}
+            <AutoInput
+              value={active.pending_billing}
+              onSave={(v) => setProjectField("pending_billing", Number(v.replace(/[^0-9]/g, "") || 0))}
               className="w-40 border border-amber-300 rounded-lg px-3 py-2 text-sm font-bold"
               style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}
             />

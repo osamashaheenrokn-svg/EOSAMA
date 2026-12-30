@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
 import {
@@ -30,6 +30,8 @@ import { QuotationsView } from "./views/QuotationsView";
 import { MapView } from "./views/MapView";
 import { AssetsView } from "./views/AssetsView";
 import { ConstructionBackdrop } from "./ConstructionBackdrop";
+import { SaveIndicator, RemoteChangeNotice } from "./SaveIndicator";
+import { onSavedChange } from "@/lib/saveStatus";
 import { PeriodicView } from "./views/PeriodicView";
 import { CompareView } from "./views/CompareView";
 import { StaffDirectoryView } from "./views/StaffDirectoryView";
@@ -64,6 +66,19 @@ const TABS = [
   { id: "financial", label: "التقرير المالي الشامل", icon: FileSpreadsheet, ownerOnly: true, accountantOk: true },
   { id: "summary", label: "تقرير مختصر", icon: Printer, ownerOnly: true },
 ];
+
+// Arabic names for tables, used in the "someone else updated…" notice.
+const TABLE_LABELS = {
+  projects: "بيانات المشروع", updates: "تطورات المشروع", photos: "التقرير المصور", custody_received: "العهدة المستلمة",
+  custody_spent: "العهدة المصروفة", labor_costs: "تكاليف العمالة", labor_payments: "مسدد العمالة", staff: "الطاقم الفني",
+  staff_payments: "رواتب الطاقم الفني", revenues: "المستخلصات", subcontractors: "مقاولو الباطن", subcontractor_claims: "مستخلصات مقاولي الباطن",
+  subcontractor_payments: "مدفوعات مقاولي الباطن", project_phases: "الجدول الزمني", project_documents: "مستندات المشروع",
+  project_drawings: "مخططات المشروع", qa_checklist: "سجل تدقيق الجودة", treasury: "الخزينة الرئيسية", treasury_deposits: "إيداعات رأس المال",
+  treasury_withdrawals: "الراجع للشركاء", company_assets: "أصول الشركة", asset_documents: "مستندات المعدات", company_tools: "العدة والأدوات",
+  leads: "العملاء المحتملين", quotations: "عروض الأسعار", company_settings: "إعدادات الشركة", project_team: "فرق المشاريع", profiles: "المستخدمين",
+};
+const PROJECT_TABLES = new Set(["updates", "photos", "custody_received", "custody_spent", "labor_costs", "labor_payments", "staff", "staff_payments",
+  "revenues", "subcontractors", "subcontractor_claims", "subcontractor_payments", "project_phases", "project_documents", "project_drawings", "qa_checklist"]);
 
 const KIND_LABELS = { admin: "المدير", engineer: "مهندس", custom: "مستخدم إضافي", viewer: "مشاهد" };
 
@@ -158,6 +173,41 @@ export function Dashboard({ profile, userEmail }) {
   const reloadQuotations = useCallback(async () => setQuotations(await fetchQuotations(supabase)), [supabase]);
   const reloadAuditLog = useCallback(async () => setAuditLog(await fetchAuditLog(supabase)), [supabase]);
 
+  // ---------------- autosave: tell other open sessions what changed ----------------
+  // After each saved change we broadcast only the table, record id and field names (never
+  // values). Other sessions refresh that data and show a small notice, so two people editing
+  // the same record see each other's changes (the last save of a field wins).
+  const [remoteNotice, setRemoteNotice] = useState(null);
+  const liveRef = useRef({});
+  useEffect(() => {
+    const channel = supabase.channel("portal-changes", { config: { broadcast: { self: false } } });
+    channel.on("broadcast", { event: "change" }, ({ payload }) => {
+      const live = liveRef.current;
+      const { table, projectId, byName } = payload || {};
+      const concernsMe = table === "projects" || (PROJECT_TABLES.has(table) && projectId && projectId === live.activeId) || !PROJECT_TABLES.has(table);
+      if (!concernsMe) return;
+      // Only re-read data this user is allowed to see (never ask for treasury etc. otherwise).
+      let reload = null;
+      if (PROJECT_TABLES.has(table)) reload = () => live.reloadDetail(live.activeId);
+      else if (table === "projects") reload = live.reloadProjects;
+      else if (table.startsWith("treasury") && live.canSeeTreasury) reload = live.reloadTreasuryData;
+      else if ((table === "company_assets" || table === "asset_documents") && live.canSeeAssets) reload = live.reloadCompanyAssets;
+      else if (table === "company_tools" && live.canSeeAssets) reload = live.reloadCompanyTools;
+      else if (table === "leads" && live.isAdmin) reload = live.reloadLeads;
+      else if (table === "quotations" && live.isAdmin) reload = live.reloadQuotations;
+      else if (table === "company_settings" && live.isAdmin) reload = live.reloadCompanySettings;
+      else if (table === "project_team") reload = live.reloadTeams;
+      if (!reload) return;
+      Promise.resolve().then(reload).catch(() => {});
+      setRemoteNotice({ key: Date.now(), text: `${byName || "مستخدم آخر"} عدّل ${TABLE_LABELS[table] || table}`, sub: "تم تحديث البيانات المعروضة تلقائيًا." });
+    });
+    channel.subscribe();
+    const off = onSavedChange(({ table, id, fields, op }) => {
+      channel.send({ type: "broadcast", event: "change", payload: { table, id, fields, op, projectId: PROJECT_TABLES.has(table) ? liveRef.current.activeId : null, byName: profile.name } });
+    });
+    return () => { off(); supabase.removeChannel(channel); };
+  }, [supabase, profile.name]);
+
   useEffect(() => {
     (async () => {
       await Promise.all([reloadProjects(), reloadRoster(), reloadTeams(), reloadCompanySettings()]);
@@ -194,6 +244,10 @@ export function Dashboard({ profile, userEmail }) {
   const canEditAssets = isAdmin || hasMore("assetsEdit");
   const canSeeAssets = canEditAssets || canViewAllFinance || hasMore("assets");
   const canSeeStaffDirectory = isAdmin || hasMore("staffDirectory");
+  // Latest values for the "someone else changed this" handler above.
+  useEffect(() => {
+    liveRef.current = { activeId, view, isAdmin, canSeeTreasury, canSeeAssets, reloadDetail, reloadProjects, reloadTreasuryData, reloadCompanyAssets, reloadCompanyTools, reloadLeads, reloadQuotations, reloadCompanySettings, reloadTeams };
+  });
 
   useEffect(() => {
     if (!canSeeTreasury) return;
@@ -370,7 +424,7 @@ export function Dashboard({ profile, userEmail }) {
     try {
       const { error } = await supabase.from(table).update(fields).eq("id", id);
       if (error) throw error;
-      logAction(`تعديل بند في (${table}) — ${active?.name}`);
+      // Field-level history (who / old / new / when) is recorded by the change_log trigger.
       reloadDetail(activeId);
     } catch {
       setSaveError("تعذّر حفظ التعديل. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.");
@@ -500,12 +554,11 @@ export function Dashboard({ profile, userEmail }) {
       setSaveError("تعذّر التراجع عن تسجيل الصرف. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.");
     }
   }
-  async function updateStaffPayment(staffId, month, amount, overtime) {
-    const member = d.staff.find((s) => s.id === staffId);
+  // fields: { amount } and/or { overtime } — only the field that changed is sent.
+  async function updateStaffPayment(staffId, month, fields) {
     try {
-      const { error } = await supabase.from("staff_payments").update({ amount: Number(amount), overtime: Number(overtime || 0) }).eq("staff_id", staffId).eq("month", month);
+      const { error } = await supabase.from("staff_payments").update(fields).eq("staff_id", staffId).eq("month", month);
       if (error) throw error;
-      logAction(`تعديل راتب "${member?.name}" لشهر ${month} — ${active?.name}`);
       reloadDetail(activeId);
     } catch {
       setSaveError("تعذّر حفظ التعديل. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.");
@@ -759,23 +812,7 @@ export function Dashboard({ profile, userEmail }) {
     await supabase.from("company_assets").update({ [field]: value || null }).eq("id", assetId);
     reloadCompanyAssets();
   }
-  async function updateAssetInfo(assetId, { type, number, yearMade }) {
-    const asset = companyAssets.find((a) => a.id === assetId);
-    if (!type.trim() || !number.trim()) {
-      alert("نوع المعدة ورقمها مطلوبين.");
-      return false;
-    }
-    const { error } = await supabase.from("company_assets")
-      .update({ type: type.trim(), number: number.trim(), year_made: Number(yearMade) || null })
-      .eq("id", assetId);
-    if (error) {
-      alert("تعذّر حفظ التعديل: " + error.message);
-      return false;
-    }
-    logAction(`تعديل بيانات أصل "${asset?.type}" (${asset?.number}) إلى "${type.trim()}" (${number.trim()})`);
-    reloadCompanyAssets();
-    return true;
-  }
+
   async function deleteAsset(assetId) {
     const asset = companyAssets.find((a) => a.id === assetId);
     if (!confirm(`حذف "${asset?.type}" (${asset?.number}) نهائيًا مع كل مستنداته؟`)) return;
@@ -861,21 +898,14 @@ export function Dashboard({ profile, userEmail }) {
   }
 
   // ---------------- quotations ----------------
-  async function saveQuotation(sheet) {
-    const payload = {
-      client_name: sheet.client_name.trim(),
-      subject: sheet.subject.trim(),
-      quote_date: sheet.quote_date.trim(),
-      items: sheet.items,
-      terms: sheet.terms,
-    };
+  // Quotations autosave: created on first content, then partial updates of changed fields.
+  async function updateQuotationFields(id, fields) {
+    const { error } = await supabase.from("quotations").update(fields).eq("id", id);
+    if (error) setSaveError("تعذّر حفظ عرض السعر: " + error.message);
+    reloadQuotations();
+  }
+  async function createQuotation(payload) {
     try {
-      if (sheet.id) {
-        const { error } = await supabase.from("quotations").update(payload).eq("id", sheet.id);
-        if (error) throw error;
-        await reloadQuotations();
-        return sheet.id;
-      }
       const { data, error } = await supabase.from("quotations").insert({ ...payload, created_by: profile.id }).select("id").single();
       if (error) throw error;
       logAction(`إنشاء عرض سعر جديد — ${payload.client_name || "بدون اسم عميل"}`);
@@ -1144,6 +1174,7 @@ export function Dashboard({ profile, userEmail }) {
   return (
     <div dir={lang === "ar" ? "rtl" : "ltr"} className="relative isolate min-h-screen bg-stone-100 text-stone-900" style={{ fontFamily: "var(--font-tajawal), sans-serif" }}>
       <ConstructionBackdrop />
+      <RemoteChangeNotice key={remoteNotice?.key} notice={remoteNotice} onClose={() => setRemoteNotice(null)} />
       <style>{`
         @media print {
           body * { visibility: hidden; }
@@ -1195,6 +1226,7 @@ export function Dashboard({ profile, userEmail }) {
           </div>
         </button>
         <div className="flex items-center gap-2 flex-wrap justify-end">
+          <SaveIndicator lang={lang} />
           {canViewAllFinance && (
             <NotificationsBell
               notifications={visibleNotifications} show={showNotifications} setShow={setShowNotifications}
@@ -1304,7 +1336,7 @@ export function Dashboard({ profile, userEmail }) {
       )}
 
       {view === "quotations" && isAdmin && (
-        <QuotationsView quotations={quotations} saveQuotation={saveQuotation} deleteQuotation={deleteQuotation} />
+        <QuotationsView quotations={quotations} createQuotation={createQuotation} updateQuotationFields={updateQuotationFields} deleteQuotation={deleteQuotation} />
       )}
 
       {view === "map" && (
@@ -1316,7 +1348,7 @@ export function Dashboard({ profile, userEmail }) {
           canEdit={canEditAssets}
           isAdmin={isAdmin}
           companyAssets={companyAssets} newAsset={newAsset} setNewAsset={setNewAsset} addAsset={addAsset}
-          updateAssetField={updateAssetField} updateAssetInfo={updateAssetInfo} deleteAsset={deleteAsset} addAssetDocument={addAssetDocument} deleteAssetDocument={deleteAssetDocument}
+          updateAssetField={updateAssetField} deleteAsset={deleteAsset} addAssetDocument={addAssetDocument} deleteAssetDocument={deleteAssetDocument}
           companyTools={companyTools} newTool={newTool} setNewTool={setNewTool} addTool={addTool} updateToolField={updateToolField} deleteTool={deleteTool}
         />
       )}

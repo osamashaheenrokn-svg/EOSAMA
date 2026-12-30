@@ -1,6 +1,7 @@
 "use client";
 
 import { MapPin } from "lucide-react";
+import { AutoInput } from "../AutoField";
 
 export function MapView({ projects, isAdmin, getMembership, profileId, setProjectField }) {
   return (
@@ -21,8 +22,8 @@ export function MapView({ projects, isAdmin, getMembership, profileId, setProjec
                 <div className="text-xs text-stone-500">{p.location}</div>
                 {canEdit && (
                   <div className="flex gap-2 mt-2">
-                    <input defaultValue={p.map_lat || ""} onBlur={(e) => setProjectField(p.id, "map_lat", e.target.value ? Number(e.target.value) : null)} placeholder="Latitude" className="w-28 border border-stone-300 rounded px-2 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
-                    <input defaultValue={p.map_lng || ""} onBlur={(e) => setProjectField(p.id, "map_lng", e.target.value ? Number(e.target.value) : null)} placeholder="Longitude" className="w-28 border border-stone-300 rounded px-2 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+                    <AutoInput value={p.map_lat || ""} onSave={(v) => setProjectField(p.id, "map_lat", v ? Number(v) : null)} placeholder="Latitude" className="w-28 border border-stone-300 rounded px-2 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+                    <AutoInput value={p.map_lng || ""} onSave={(v) => setProjectField(p.id, "map_lng", v ? Number(v) : null)} placeholder="Longitude" className="w-28 border border-stone-300 rounded px-2 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
                   </div>
                 )}
               </div>

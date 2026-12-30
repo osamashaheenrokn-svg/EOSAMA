@@ -1,41 +1,38 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Pencil, Check, X } from "lucide-react";
+import { Plus, Pencil } from "lucide-react";
 import { PrintHeader } from "../PrintHeader";
 import { PrintButton } from "../PrintButton";
 import { RowActions } from "../RowActions";
 import { AttachmentCell } from "../AttachmentCell";
+import { AutoInput } from "../AutoField";
 
 function UpdateRow({ u, isOwner, updateRow, deleteRow }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ text: u.text, date: u.date });
-
-  function save() {
-    if (!draft.text.trim()) return;
-    updateRow("updates", u.id, { text: draft.text.trim(), date: draft.date });
-    setEditing(false);
-  }
 
   if (editing) {
     return (
       <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-        <input
+        <AutoInput
+          debounce={0}
           type="date"
-          value={draft.date}
-          onChange={(e) => setDraft((f) => ({ ...f, date: e.target.value }))}
+          value={u.date || ""}
+          validate={(v) => (v ? true : "التاريخ مطلوب")}
+          onSave={(v) => updateRow("updates", u.id, { date: v })}
           className="border border-stone-300 rounded px-2 py-1 text-xs mb-2"
           style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}
         />
-        <textarea
-          value={draft.text}
-          onChange={(e) => setDraft((f) => ({ ...f, text: e.target.value }))}
+        <AutoInput
+          as="textarea"
+          value={u.text || ""}
+          validate={(v) => (v.trim() ? true : "النص مطلوب")}
+          onSave={(v) => updateRow("updates", u.id, { text: v.trim() })}
           rows={2}
           className="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm mb-2"
         />
         <div className="flex items-center gap-1">
-          <button onClick={save} title="حفظ" className="text-emerald-700 border border-emerald-200 rounded px-1.5 py-1"><Check className="w-3.5 h-3.5" /></button>
-          <button onClick={() => { setEditing(false); setDraft({ text: u.text, date: u.date }); }} title="إلغاء" className="text-stone-500 border border-stone-300 rounded px-1.5 py-1"><X className="w-3.5 h-3.5" /></button>
+<button onClick={() => setEditing(false)} title="إغلاق التعديل (التغييرات بتتحفظ تلقائيًا)" className="text-slate-700 border border-stone-300 bg-white rounded px-2 py-0.5 text-xs font-bold">تم</button>
         </div>
       </div>
     );
@@ -73,7 +70,7 @@ export function UpdatesTab({ active, isOwner, setProjectField, newUpdate, setNew
         <div className="bg-white border border-stone-200 rounded-lg p-3">
           <div className="text-xs text-stone-500 mb-1">موقع المشروع</div>
           {isOwner ? (
-            <input defaultValue={active.location} onBlur={(e) => setProjectField("location", e.target.value)} className="w-full border border-stone-300 rounded px-2 py-1.5 text-sm" />
+            <AutoInput value={active.location} onSave={(v) => setProjectField("location", v)} className="w-full border border-stone-300 rounded px-2 py-1.5 text-sm" />
           ) : (
             <div className="text-sm font-bold">{active.location}</div>
           )}
@@ -81,7 +78,7 @@ export function UpdatesTab({ active, isOwner, setProjectField, newUpdate, setNew
         <div className="bg-white border border-stone-200 rounded-lg p-3">
           <div className="text-xs text-stone-500 mb-1">مدة المشروع</div>
           {isOwner ? (
-            <input defaultValue={active.duration} onBlur={(e) => setProjectField("duration", e.target.value)} className="w-full border border-stone-300 rounded px-2 py-1.5 text-sm" />
+            <AutoInput value={active.duration} onSave={(v) => setProjectField("duration", v)} className="w-full border border-stone-300 rounded px-2 py-1.5 text-sm" />
           ) : (
             <div className="text-sm font-bold">{active.duration}</div>
           )}
@@ -89,7 +86,7 @@ export function UpdatesTab({ active, isOwner, setProjectField, newUpdate, setNew
         <div className="bg-white border border-stone-200 rounded-lg p-3">
           <div className="text-xs text-stone-500 mb-1">قيمة عقد المشروع</div>
           {isOwner ? (
-            <input defaultValue={active.contract_value} onBlur={(e) => setProjectField("contract_value", Number(e.target.value.replace(/[^0-9]/g, "") || 0))} className="w-full border border-stone-300 rounded px-2 py-1.5 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+            <AutoInput value={active.contract_value} onSave={(v) => setProjectField("contract_value", Number(v.replace(/[^0-9]/g, "") || 0))} className="w-full border border-stone-300 rounded px-2 py-1.5 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
           ) : (
             <div className="text-sm font-bold" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}>{Number(active.contract_value).toLocaleString()} ر.س</div>
           )}
@@ -110,8 +107,8 @@ export function UpdatesTab({ active, isOwner, setProjectField, newUpdate, setNew
           </div>
           {isOwner && (
             <div className="flex items-center gap-2">
-              <input type="range" min="0" max="100" value={active.progress} onChange={(e) => setProjectField("progress", Number(e.target.value))} className="flex-1" />
-              <input type="number" min="0" max="100" value={active.progress} onChange={(e) => setProjectField("progress", Math.max(0, Math.min(100, Number(e.target.value) || 0)))} className="w-16 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+              <AutoInput type="range" min="0" max="100" debounce={400} value={active.progress} onSave={(v) => setProjectField("progress", Number(v))} className="flex-1" />
+              <AutoInput type="number" min="0" max="100" value={active.progress} onSave={(v) => setProjectField("progress", Math.max(0, Math.min(100, Number(v) || 0)))} className="w-16 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
               <span className="text-xs text-stone-500">٪</span>
             </div>
           )}
@@ -139,9 +136,9 @@ export function UpdatesTab({ active, isOwner, setProjectField, newUpdate, setNew
           <div>
             <div className="text-xs text-stone-500 mb-1">القيمة التقديرية</div>
             {isOwner ? (
-              <input
-                defaultValue={active.remaining_work_estimate}
-                onBlur={(e) => setProjectField("remaining_work_estimate", Number(e.target.value.replace(/[^0-9]/g, "") || 0))}
+              <AutoInput
+                value={active.remaining_work_estimate}
+                onSave={(v) => setProjectField("remaining_work_estimate", Number(v.replace(/[^0-9]/g, "") || 0))}
                 className="w-full border border-stone-300 rounded px-2 py-1.5 text-sm font-bold"
                 style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}
               />
