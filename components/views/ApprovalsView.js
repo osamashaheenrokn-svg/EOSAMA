@@ -1,6 +1,7 @@
 "use client";
 
 import { ShieldAlert, Check } from "lucide-react";
+import { AutoInput } from "../AutoField";
 
 export function ApprovalsView({ approvalThreshold, setApprovalThreshold, pendingApprovals, approveRequest, rejectRequest }) {
   return (
@@ -15,7 +16,7 @@ export function ApprovalsView({ approvalThreshold, setApprovalThreshold, pending
         <label className="text-xs text-stone-500">
           حد الموافقة (ر.س) — أي مبلغ فوق ده هيحتاج موافقتك
           <div className="flex items-center gap-2 mt-1">
-            <input defaultValue={approvalThreshold} onBlur={(e) => setApprovalThreshold(Number(e.target.value.replace(/[^0-9]/g, "")) || 0)} className="w-40 border border-stone-300 rounded-lg px-3 py-2 text-sm font-bold" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+            <AutoInput value={approvalThreshold} onSave={(v) => setApprovalThreshold(Number(v.replace(/[^0-9]/g, "")) || 0)} className="w-40 border border-stone-300 rounded-lg px-3 py-2 text-sm font-bold" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
             <span className="text-xs text-stone-500">ر.س</span>
           </div>
         </label>

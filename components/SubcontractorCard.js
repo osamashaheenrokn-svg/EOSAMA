@@ -1,44 +1,34 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2, Star, Pencil, Check, X } from "lucide-react";
+import { Plus, Trash2, Star, Pencil } from "lucide-react";
 import { AttachmentCell } from "./AttachmentCell";
 import { sum, claimVatAmount } from "@/lib/db";
+import { AutoInput } from "./AutoField";
 
 function ClaimRow({ c, canManage, onUpdateClaim, onDeleteClaim, onAttachClaim }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ number: c.number, date: c.date || "", amount: c.amount, includesVat: !!c.includes_vat, vatRate: c.vat_rate || "" });
   const vat = claimVatAmount(c);
-
-  function save() {
-    if (!draft.number || !draft.amount) return;
-    onUpdateClaim(c.id, {
-      number: Number(draft.number), date: draft.date || null, amount: Number(draft.amount),
-      includes_vat: !!draft.includesVat, vat_rate: draft.includesVat ? Number(draft.vatRate || 0) : 0,
-    });
-    setEditing(false);
-  }
 
   if (editing) {
     return (
       <tr className="border-t border-stone-100 bg-amber-50">
-        <td className="p-1.5"><input value={draft.number} onChange={(e) => setDraft((f) => ({ ...f, number: e.target.value.replace(/[^0-9]/g, "") }))} className="w-16 border border-stone-300 rounded px-1.5 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
-        <td className="p-1.5"><input type="date" value={draft.date} onChange={(e) => setDraft((f) => ({ ...f, date: e.target.value }))} className="border border-stone-300 rounded px-1.5 py-1 text-xs" /></td>
-        <td className="p-1.5"><input value={draft.amount} onChange={(e) => setDraft((f) => ({ ...f, amount: e.target.value.replace(/[^0-9]/g, "") }))} className="w-20 border border-stone-300 rounded px-1.5 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
+        <td className="p-1.5"><AutoInput value={c.number ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => onUpdateClaim(c.id, { number: Number(v) })} className="w-16 border border-stone-300 rounded px-1.5 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
+        <td className="p-1.5"><AutoInput debounce={0} type="date" value={c.date ?? ""} onSave={(v) => onUpdateClaim(c.id, { date: (v || null) })} className="border border-stone-300 rounded px-1.5 py-1 text-xs" /></td>
+        <td className="p-1.5"><AutoInput value={c.amount ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => onUpdateClaim(c.id, { amount: Number(v) })} className="w-20 border border-stone-300 rounded px-1.5 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
         <td className="p-1.5">
           <label className="flex items-center gap-1 text-[11px] text-stone-600 mb-1">
-            <input type="checkbox" checked={draft.includesVat} onChange={(e) => setDraft((f) => ({ ...f, includesVat: e.target.checked }))} />
+            <input type="checkbox" checked={!!c.includes_vat} onChange={(e) => onUpdateClaim(c.id, e.target.checked ? { includes_vat: true } : { includes_vat: false, vat_rate: 0 })} />
             شامل الضريبة
           </label>
-          {draft.includesVat && (
-            <input value={draft.vatRate} onChange={(e) => setDraft((f) => ({ ...f, vatRate: e.target.value.replace(/[^0-9.]/g, "") }))} placeholder="النسبة %" className="w-16 border border-stone-300 rounded px-1.5 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
+          {c.includes_vat && (
+            <AutoInput value={c.vat_rate ?? ""} clean={(v) => v.replace(/[^0-9.]/g, "")} onSave={(v) => onUpdateClaim(c.id, { vat_rate: Number(v || 0) })} placeholder="النسبة %" className="w-16 border border-stone-300 rounded px-1.5 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} />
           )}
         </td>
         <td className="p-1.5"></td>
         <td className="p-1.5">
           <div className="flex items-center gap-1">
-            <button onClick={save} title="حفظ" className="text-emerald-700 border border-emerald-200 rounded px-1 py-0.5"><Check className="w-3 h-3" /></button>
-            <button onClick={() => setEditing(false)} title="إلغاء" className="text-stone-500 border border-stone-300 rounded px-1 py-0.5"><X className="w-3 h-3" /></button>
+            <button onClick={() => setEditing(false)} title="إغلاق التعديل (التغييرات بتتحفظ تلقائيًا)" className="text-slate-700 border border-stone-300 bg-white rounded px-2 py-0.5 text-xs font-bold">تم</button>
           </div>
         </td>
       </tr>
@@ -70,25 +60,17 @@ function ClaimRow({ c, canManage, onUpdateClaim, onDeleteClaim, onAttachClaim })
 
 function PaymentRow({ c, canManage, onUpdatePayment, onDeletePayment, onAttachPayment }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ number: c.number, date: c.date || "", amount: c.amount });
-
-  function save() {
-    if (!draft.number || !draft.amount) return;
-    onUpdatePayment(c.id, { number: Number(draft.number), date: draft.date || null, amount: Number(draft.amount) });
-    setEditing(false);
-  }
 
   if (editing) {
     return (
       <tr className="border-t border-stone-100 bg-amber-50">
-        <td className="p-1.5"><input value={draft.number} onChange={(e) => setDraft((f) => ({ ...f, number: e.target.value.replace(/[^0-9]/g, "") }))} className="w-16 border border-stone-300 rounded px-1.5 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
-        <td className="p-1.5"><input type="date" value={draft.date} onChange={(e) => setDraft((f) => ({ ...f, date: e.target.value }))} className="border border-stone-300 rounded px-1.5 py-1 text-xs" /></td>
-        <td className="p-1.5"><input value={draft.amount} onChange={(e) => setDraft((f) => ({ ...f, amount: e.target.value.replace(/[^0-9]/g, "") }))} className="w-20 border border-stone-300 rounded px-1.5 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
+        <td className="p-1.5"><AutoInput value={c.number ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => onUpdatePayment(c.id, { number: Number(v) })} className="w-16 border border-stone-300 rounded px-1.5 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
+        <td className="p-1.5"><AutoInput debounce={0} type="date" value={c.date ?? ""} onSave={(v) => onUpdatePayment(c.id, { date: (v || null) })} className="border border-stone-300 rounded px-1.5 py-1 text-xs" /></td>
+        <td className="p-1.5"><AutoInput value={c.amount ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => onUpdatePayment(c.id, { amount: Number(v) })} className="w-20 border border-stone-300 rounded px-1.5 py-1 text-xs" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
         <td className="p-1.5"></td>
         <td className="p-1.5">
           <div className="flex items-center gap-1">
-            <button onClick={save} title="حفظ" className="text-emerald-700 border border-emerald-200 rounded px-1 py-0.5"><Check className="w-3 h-3" /></button>
-            <button onClick={() => setEditing(false)} title="إلغاء" className="text-stone-500 border border-stone-300 rounded px-1 py-0.5"><X className="w-3 h-3" /></button>
+            <button onClick={() => setEditing(false)} title="إغلاق التعديل (التغييرات بتتحفظ تلقائيًا)" className="text-slate-700 border border-stone-300 bg-white rounded px-2 py-0.5 text-xs font-bold">تم</button>
           </div>
         </td>
       </tr>

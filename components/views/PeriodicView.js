@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Copy, Mail, MessageCircle, Send } from "lucide-react";
+import { AutoInput } from "../AutoField";
 
 const COMPANY_NAME = "شركة قمة الحضارة للمقاولات";
 
@@ -122,10 +123,10 @@ export function PeriodicView({ settings, setSettings, companyFinancials, project
           </label>
           <label className="text-xs text-stone-500">
             {isWhatsApp ? "رقم الواتساب" : "الإيميل"}
-            <input
-              value={recipient}
+            <AutoInput
+              value={settings.periodic_report_recipient || ""}
               onChange={(e) => setRecipient(e.target.value)}
-              onBlur={(e) => { if (e.target.value !== (settings.periodic_report_recipient || "")) setSettings("periodic_report_recipient", e.target.value); }}
+              onSave={(v) => setSettings("periodic_report_recipient", v)}
               placeholder={isWhatsApp ? "05xxxxxxxx" : "you@example.com"}
               dir="ltr"
               className="mt-1 w-full border border-stone-300 rounded-lg px-3 py-2 text-sm text-right"

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { markLocalPending } from "@/lib/saveStatus";
 import { FileText, Plus, Trash2, FolderOpen, Copy } from "lucide-react";
 import { PrintButton } from "../PrintButton";
 
@@ -32,9 +33,68 @@ function blankSheet() {
   };
 }
 
-export function QuotationsView({ quotations, saveQuotation, deleteQuotation }) {
+function payloadOf(sheet) {
+  return {
+    client_name: sheet.client_name.trim(),
+    subject: sheet.subject.trim(),
+    quote_date: sheet.quote_date.trim(),
+    items: sheet.items,
+    terms: sheet.terms,
+  };
+}
+function isBlank(sheet) {
+  return !sheet.client_name.trim() && !sheet.subject.trim() && sheet.items.every((it) => !it.description && !it.description_en && !it.unit && !it.price);
+}
+
+export function QuotationsView({ quotations, createQuotation, updateQuotationFields, deleteQuotation }) {
   const [sheet, setSheet] = useState(blankSheet());
-  const [saving, setSaving] = useState(false);
+  // Autosave: the sheet is saved 800ms after the last change (and at once when a field loses
+  // focus). A new sheet is created in the list on its first real content; after that only the
+  // fields that changed are sent.
+  const token = useId();
+  const saved = useRef(null); // payload as last saved, for the current sheet id
+  const timer = useRef(null);
+  const creating = useRef(null);
+  const sheetRef = useRef(sheet);
+  useEffect(() => { sheetRef.current = sheet; });
+
+  async function flush() {
+    clearTimeout(timer.current);
+    timer.current = null;
+    markLocalPending(token, false);
+    const current = sheetRef.current;
+    if (!current.id && isBlank(current)) return;
+    const payload = payloadOf(current);
+    if (!current.id) {
+      if (creating.current) return creating.current.then(() => flush());
+      creating.current = createQuotation(payload).then((id) => {
+        creating.current = null;
+        if (!id) return;
+        saved.current = payload;
+        setSheet((s) => (s.id ? s : { ...s, id }));
+      });
+      return creating.current;
+    }
+    const changed = {};
+    for (const k of Object.keys(payload)) {
+      if (JSON.stringify(payload[k]) !== JSON.stringify(saved.current?.[k])) changed[k] = payload[k];
+    }
+    if (!Object.keys(changed).length) return;
+    saved.current = { ...saved.current, ...changed };
+    await updateQuotationFields(current.id, changed);
+  }
+
+  // Each edit (re)starts the 800ms timer.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    clearTimeout(timer.current);
+    markLocalPending(token, true);
+    timer.current = setTimeout(flush, 800);
+    return () => clearTimeout(timer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheet.client_name, sheet.subject, sheet.quote_date, sheet.items, sheet.terms]);
+  useEffect(() => () => { markLocalPending(token, false); }, [token]);
 
   function updateField(field, value) {
     setSheet((s) => ({ ...s, [field]: value }));
@@ -49,6 +109,8 @@ export function QuotationsView({ quotations, saveQuotation, deleteQuotation }) {
     setSheet((s) => ({ ...s, items: s.items.filter((_, idx) => idx !== i) }));
   }
   function loadQuotation(q, asCopy) {
+    flush();
+    saved.current = asCopy ? null : payloadOf({ client_name: q.client_name || "", subject: q.subject || "", quote_date: q.quote_date || "", items: q.items || [], terms: q.terms || DEFAULT_TERMS });
     setSheet({
       id: asCopy ? null : q.id,
       client_name: q.client_name || "",
@@ -59,28 +121,18 @@ export function QuotationsView({ quotations, saveQuotation, deleteQuotation }) {
     });
   }
 
-  async function handleSave() {
-    setSaving(true);
-    const id = await saveQuotation(sheet);
-    if (id) setSheet((s) => ({ ...s, id }));
-    setSaving(false);
-  }
-
   return (
-    <div className="p-6 max-w-3xl mx-auto">
+    <div className="p-6 max-w-3xl mx-auto" onBlur={() => { if (timer.current) flush(); }}>
       <div className="no-print">
         <div className="flex items-center gap-2 mb-1">
           <FileText className="w-5 h-5 text-amber-600" />
           <h1 className="text-2xl font-extrabold" style={{ fontFamily: "var(--font-cairo), sans-serif" }}>عروض الأسعار</h1>
         </div>
-        <div className="text-sm text-stone-500 mb-4">اكتب مباشرة في الخانات تحت زي أي عرض سعر جاهز، واحفظه عشان ترجعله تاني أو تنسخه لعميل جديد بسرعة.</div>
+        <div className="text-sm text-stone-500 mb-4">اكتب مباشرة في الخانات تحت زي أي عرض سعر جاهز. العرض بيتحفظ في القائمة لوحده أول ما تكتب فيه، فتقدر ترجعله تاني أو تنسخه لعميل جديد بسرعة.</div>
 
         <div className="flex flex-wrap gap-2 mb-4">
-          <button onClick={() => setSheet(blankSheet())} className="bg-white border border-stone-300 text-stone-700 px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5">
+          <button onClick={() => { flush(); saved.current = null; setSheet(blankSheet()); }} className="bg-white border border-stone-300 text-stone-700 px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5">
             <Plus className="w-3.5 h-3.5" /> عرض سعر جديد فاضي
-          </button>
-          <button onClick={handleSave} disabled={saving} className="bg-slate-900 text-white px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 disabled:opacity-60">
-            {saving ? "جاري الحفظ..." : "حفظ في القائمة"}
           </button>
         </div>
 

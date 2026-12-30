@@ -1,40 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Pencil, Check, X } from "lucide-react";
+import { Plus, Pencil } from "lucide-react";
 import { PrintHeader } from "../PrintHeader";
 import { PrintButton } from "../PrintButton";
 import { AttachmentCell } from "../AttachmentCell";
 import { MergedAttachmentsButton } from "../MergedAttachmentsButton";
 import { RowActions } from "../RowActions";
+import { AutoInput } from "../AutoField";
 
 function LaborCostRow({ l, canEditDelete, updateRow, deleteRow, attachFile }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ week: l.week || "", from: l.from_date || "", to: l.to_date || "", count: l.count || "", cost: l.cost, notes: l.notes || "" });
-
-  function save() {
-    if (!draft.cost) return;
-    updateRow("labor_costs", l.id, {
-      week: draft.week ? Number(draft.week) : null, from_date: draft.from || null, to_date: draft.to || null,
-      count: draft.count ? Number(draft.count) : null, cost: Number(draft.cost), notes: draft.notes.trim(),
-    });
-    setEditing(false);
-  }
 
   if (editing) {
     return (
       <tr className="border-t border-stone-100 bg-amber-50">
-        <td className="p-2"><input value={draft.week} onChange={(e) => setDraft((f) => ({ ...f, week: e.target.value.replace(/[^0-9]/g, "") }))} className="w-16 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
-        <td className="p-2"><input type="date" value={draft.from} onChange={(e) => setDraft((f) => ({ ...f, from: e.target.value }))} className="border border-stone-300 rounded px-2 py-1 text-sm" /></td>
-        <td className="p-2"><input type="date" value={draft.to} onChange={(e) => setDraft((f) => ({ ...f, to: e.target.value }))} className="border border-stone-300 rounded px-2 py-1 text-sm" /></td>
-        <td className="p-2"><input value={draft.count} onChange={(e) => setDraft((f) => ({ ...f, count: e.target.value.replace(/[^0-9]/g, "") }))} className="w-16 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
-        <td className="p-2"><input value={draft.cost} onChange={(e) => setDraft((f) => ({ ...f, cost: e.target.value.replace(/[^0-9]/g, "") }))} className="w-28 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
-        <td className="p-2"><input value={draft.notes} onChange={(e) => setDraft((f) => ({ ...f, notes: e.target.value }))} className="w-full border border-stone-300 rounded px-2 py-1 text-sm" /></td>
+        <td className="p-2"><AutoInput value={l.week ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} onSave={(v) => updateRow("labor_costs", l.id, { week: (v ? Number(v) : null) })} className="w-16 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
+        <td className="p-2"><AutoInput debounce={0} type="date" value={l.from_date ?? ""} onSave={(v) => updateRow("labor_costs", l.id, { from_date: (v || null) })} className="border border-stone-300 rounded px-2 py-1 text-sm" /></td>
+        <td className="p-2"><AutoInput debounce={0} type="date" value={l.to_date ?? ""} onSave={(v) => updateRow("labor_costs", l.id, { to_date: (v || null) })} className="border border-stone-300 rounded px-2 py-1 text-sm" /></td>
+        <td className="p-2"><AutoInput value={l.count ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} onSave={(v) => updateRow("labor_costs", l.id, { count: (v ? Number(v) : null) })} className="w-16 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
+        <td className="p-2"><AutoInput value={l.cost ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => updateRow("labor_costs", l.id, { cost: Number(v) })} className="w-28 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
+        <td className="p-2"><AutoInput value={l.notes ?? ""} onSave={(v) => updateRow("labor_costs", l.id, { notes: v.trim() })} className="w-full border border-stone-300 rounded px-2 py-1 text-sm" /></td>
         <td className="p-2"></td>
         <td className="p-2">
           <div className="flex items-center gap-1">
-            <button onClick={save} title="حفظ" className="text-emerald-700 border border-emerald-200 rounded px-1.5 py-1"><Check className="w-3.5 h-3.5" /></button>
-            <button onClick={() => setEditing(false)} title="إلغاء" className="text-stone-500 border border-stone-300 rounded px-1.5 py-1"><X className="w-3.5 h-3.5" /></button>
+            <button onClick={() => setEditing(false)} title="إغلاق التعديل (التغييرات بتتحفظ تلقائيًا)" className="text-slate-700 border border-stone-300 bg-white rounded px-2 py-0.5 text-xs font-bold">تم</button>
           </div>
         </td>
       </tr>
@@ -66,25 +56,17 @@ function LaborCostRow({ l, canEditDelete, updateRow, deleteRow, attachFile }) {
 
 function LaborPaymentRow({ l, canEditDelete, updateRow, deleteRow, attachFile }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ paymentNumber: l.payment_number, date: l.date || "", amount: l.amount });
-
-  function save() {
-    if (!draft.paymentNumber || !draft.amount) return;
-    updateRow("labor_payments", l.id, { payment_number: Number(draft.paymentNumber), date: draft.date || null, amount: Number(draft.amount) });
-    setEditing(false);
-  }
 
   if (editing) {
     return (
       <tr className="border-t border-stone-100 bg-amber-50">
-        <td className="p-2"><input value={draft.paymentNumber} onChange={(e) => setDraft((f) => ({ ...f, paymentNumber: e.target.value.replace(/[^0-9]/g, "") }))} className="w-20 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
-        <td className="p-2"><input type="date" value={draft.date} onChange={(e) => setDraft((f) => ({ ...f, date: e.target.value }))} className="border border-stone-300 rounded px-2 py-1 text-sm" /></td>
-        <td className="p-2"><input value={draft.amount} onChange={(e) => setDraft((f) => ({ ...f, amount: e.target.value.replace(/[^0-9]/g, "") }))} className="w-28 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
+        <td className="p-2"><AutoInput value={l.payment_number ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => updateRow("labor_payments", l.id, { payment_number: Number(v) })} className="w-20 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
+        <td className="p-2"><AutoInput debounce={0} type="date" value={l.date ?? ""} onSave={(v) => updateRow("labor_payments", l.id, { date: (v || null) })} className="border border-stone-300 rounded px-2 py-1 text-sm" /></td>
+        <td className="p-2"><AutoInput value={l.amount ?? ""} clean={(v) => v.replace(/[^0-9]/g, "")} validate={(v) => (String(v).trim() ? true : "حقل مطلوب")} onSave={(v) => updateRow("labor_payments", l.id, { amount: Number(v) })} className="w-28 border border-stone-300 rounded px-2 py-1 text-sm" style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }} /></td>
         <td className="p-2"></td>
         <td className="p-2">
           <div className="flex items-center gap-1">
-            <button onClick={save} title="حفظ" className="text-emerald-700 border border-emerald-200 rounded px-1.5 py-1"><Check className="w-3.5 h-3.5" /></button>
-            <button onClick={() => setEditing(false)} title="إلغاء" className="text-stone-500 border border-stone-300 rounded px-1.5 py-1"><X className="w-3.5 h-3.5" /></button>
+            <button onClick={() => setEditing(false)} title="إغلاق التعديل (التغييرات بتتحفظ تلقائيًا)" className="text-slate-700 border border-stone-300 bg-white rounded px-2 py-0.5 text-xs font-bold">تم</button>
           </div>
         </td>
       </tr>
